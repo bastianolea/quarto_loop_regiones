@@ -1,0 +1,91 @@
+---
+title: Reporte de regiones y comunas de Chile
+subtitle: Documento Quarto de ejemplo
+author: "Bastián Olea Herrera"
+lang: es
+date: today
+format: 
+  html:
+    toc: true
+    embed-resources: true
+    fig-format: jpeg
+    fig-dpi: 200
+    fig-height: 2
+execute:
+  echo: false
+  message: false
+  warning: false
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+library(dplyr)
+library(territorial)
+library(poblador)
+library(ggplot2)
+library(pander)
+library(purrr)
+library(glue)
+library(ggplot2)
+```
+
+```{r loop}
+#| output: asis
+#| warning: false
+
+walk(
+  regiones(),
+  \(region) {
+    
+    # título de la región
+    pandoc.header(region, 2)
+    
+    # comunas de la región
+    comunas <- obtener_comunas(region)
+    
+    walk(
+      comunas,
+      \(comuna) {
+        
+        # subtítulo de la comuna
+        pandoc.header(comuna, 3)
+        
+        # obtener población
+        poblacion <- poblador::obtener_poblacion(
+          comuna, 
+          nivel = "comunal", 
+          base = censo_poblacion_2024)
+        poblacion <- format(poblacion, big.mark = '.')
+        
+        # texto por comuna
+        pandoc.p(
+          glue("La comuna de _{comuna}_, {redactar_region(region)}, 
+               tiene una población de {poblacion} habitantes.")
+        )
+        
+        # gráfico por comuna
+        print(
+          poblador::censo_poblacion_2024 |> 
+            mutate(destacar = nombre_comuna == comuna) |> 
+            ggplot() +
+            aes(x = poblacion, fill = destacar) +
+            geom_histogram(bins = 30) +
+            # línea de alto completo en la posición de la comuna
+            geom_vline(
+              data = \(datos) filter(datos, nombre_comuna == comuna),
+              aes(xintercept = poblacion),
+              color = "royalblue",
+              linewidth = 1) +
+            theme_void() +
+            scale_fill_manual(values = c("grey80", "grey80")) +
+            guides(fill = guide_none())
+        )
+        
+        pandoc.p("")
+        
+      })
+    
+  })
+```
+

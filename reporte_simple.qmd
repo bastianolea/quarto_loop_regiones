@@ -1,0 +1,59 @@
+---
+title: Reporte de regiones y comunas de Chile
+subtitle: Documento Quarto de ejemplo
+author: "Bastián Olea Herrera"
+lang: es
+date: today
+format: 
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: false
+  message: false
+  warning: false
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+library(dplyr)
+library(territorial)
+library(poblador)
+library(ggplot2)
+library(pander)
+library(purrr)
+library(glue)
+library(ggplot2)
+```
+
+```{r loop}
+#| output: asis
+#| warning: false
+
+walk(
+  regiones(),
+  \(region) {
+    
+    # título de la región
+    pandoc.header(region, 2)
+    
+    # comunas de la región
+    comunas <- obtener_comunas(region)
+    
+    walk(
+      comunas,
+      \(comuna) {
+        
+        # subtítulo de la comuna
+        pandoc.header(comuna, 3)
+        
+        pandoc.p(
+          glue("Datos de la comuna de _{comuna}_.")
+        )
+        
+      })
+    
+  })
+```
+
